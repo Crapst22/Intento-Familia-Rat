@@ -1,0 +1,23 @@
+{
+  "name": "cronicas-del-farol-ambar",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "assets": "node scripts/generate-assets.mjs",
+    "import:refs": "node scripts/import-refs.mjs"
+  },
+  "dependencies": {
+    "@fontsource/press-start-2p": "^5.3.1",
+    "@fontsource/vt323": "^5.3.1",
+    "phaser": "3.90.0"
+  },
+  "devDependencies": {
+    "jpeg-js": "^0.4.4",
+    "typescript": "^5.7.2",
+    "vite": "^7.0.0"
+  }
+}

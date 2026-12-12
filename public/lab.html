@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Laboratorio de assets · Ciudad nevada</title>
+<style>
+  :root {
+    --bg: #12151b;
+    --panel: #1a1f27;
+    --panel2: #232a34;
+    --line: #3a4552;
+    --text: #e8eef5;
+    --dim: #93a1b1;
+    --amber: #ffcf6a;
+    --snow: #dfeafd;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(1200px 600px at 50% -10%, #25303e 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 13px;
+    padding: 28px;
+  }
+  h1 { font-size: 20px; margin: 0 0 4px; color: var(--amber); letter-spacing: 0.06em; }
+  h2 { font-size: 14px; margin: 0 0 14px; color: var(--amber); letter-spacing: 0.08em; text-transform: uppercase; }
+  .sub { color: var(--dim); margin-bottom: 24px; }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px;
+    margin-bottom: 18px;
+  }
+  .char-grid { display: flex; gap: 26px; flex-wrap: wrap; }
+  .char { display: flex; flex-direction: column; gap: 8px; }
+  .char .name { font-weight: 700; color: var(--text); }
+  .char .meta { color: var(--dim); font-size: 11px; }
+  .rows { display: flex; gap: 10px; align-items: flex-end; }
+  .row-card { display: flex; flex-direction: column; gap: 5px; align-items: center; }
+  .row-card span { font-size: 10px; color: var(--dim); white-space: nowrap; }
+  .checker {
+    background-color: #20262f;
+    background-image:
+      linear-gradient(45deg, #2a313c 25%, transparent 25%),
+      linear-gradient(-45deg, #2a313c 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #2a313c 75%),
+      linear-gradient(-45deg, transparent 75%, #2a313c 75%);
+    background-size: 16px 16px;
+    background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    border-radius: 4px;
+  }
+  .snowstage {
+    background: linear-gradient(#c9d8ef, #eef5ff);
+    border-radius: 4px;
+  }
+  .stage-wrap { position: relative; display: inline-flex; }
+  .stage-wrap canvas { display: block; image-rendering: pixelated; border-radius: 4px; }
+  .grid-overlay { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+  .grid-overlay.on { opacity: 0.55; }
+  .grounds { display: flex; gap: 18px; flex-wrap: wrap; }
+  .ground { display: flex; flex-direction: column; gap: 8px; }
+  .ground canvas { image-rendering: pixelated; border-radius: 6px; display: block; }
+  .props { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
+  .prop { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 10px; text-align: center; }
+  .prop .shot { height: 180px; display: flex; align-items: flex-end; justify-content: center; border-radius: 5px; margin-bottom: 8px; }
+  .prop img { max-height: 170px; max-width: 100%; image-rendering: auto; }
+  .prop b { display: block; color: var(--text); }
+  .prop small { color: var(--dim); }
+  .portraits { display: flex; gap: 26px; align-items: flex-start; flex-wrap: wrap; }
+  .portrait { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+  .portrait img { image-rendering: pixelated; border-radius: 6px; }
+  .notes { color: var(--dim); line-height: 1.6; }
+  .notes b { color: var(--text); }
+  .toolbar { display: flex; gap: 18px; align-items: center; margin-bottom: 16px; color: var(--dim); flex-wrap: wrap; }
+  .toolbar select, .toolbar label { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
+  .pill { display: inline-block; padding: 2px 7px; border-radius: 99px; background: #2a3340; color: var(--dest, --dim); font-size: 10px; }
+</style>
+</head>
+<body>
+  <h1>LABORATORIO DE ASSETS</h1>
+  <div class="sub">Referencias procesadas · fondo de cuadros eliminado · reescalado nearest / caja con alfa. Nada de esto toca el juego todavía.</div>
+
+  <div class="toolbar">
+    <label>Fondo de escena:
+      <select id="stage">
+        <option value="checker">cuadros</option>
+        <option value="snow">nieve</option>
+        <option value="dark">oscuro</option>
+      </select>
+    </label>
+    <label><input type="checkbox" id="grid" /> rejilla de frames</label>
+    <span class="pill">hoja hero: 4×4 · 16×24</span>
+    <span class="pill">bandido: 4×4 · 16×24</span>
+    <span class="pill">boss: 4×4 · 32×48</span>
+  </div>
+
+  <div class="panel">
+    <h2>Personajes · animación de caminar</h2>
+    <div class="char-grid" id="chars"></div>
+    <p class="notes" style="margin:14px 0 0">
+      Orden de filas detectado por simetría: <b>1 = frente (abajo)</b>, <b>2 = lado A</b>, <b>3 = espalda (arriba)</b>, <b>4 = lado B</b>.
+      Confirmame si el lado A es derecha o izquierda; si está al revés, se cambia en un minuto.
+    </p>
+  </div>
+
+  <div class="panel">
+    <h2>Suelos · 3 tipos</h2>
+    <div class="grounds" id="grounds"></div>
+    <p class="notes" style="margin:14px 0 0">
+      Arriba: tile de 16×16 repetido en una grilla de 16×6 (escala 4×). Abajo: textura base de 64×64 (escala 2×).
+      El tercer panel empieza en x≈1066; si el tipo 2 y 3 no son lo que esperabas, decime cuál es cuál.
+    </p>
+  </div>
+
+  <div class="panel">
+    <h2>Objetos · 8 recortes</h2>
+    <div class="props" id="props"></div>
+    <p class="notes" style="margin:14px 0 0">
+      No puedo ver qué representa cada uno: etiquetados del 1 al 8 en orden de lectura.
+      Decime qué es cada uno y para qué sirve (decorativo, sólido, interactuable) y los coloco en el mapa.
+    </p>
+  </div>
+
+  <div class="panel">
+    <h2>Retrato de diálogo</h2>
+    <div class="portraits" id="portraits"></div>
+    <p class="notes" style="margin:14px 0 0">
+      La referencia es un cuerpo completo (480×1311). Para el panel actual (56×56) preparé un recorte de cabeza y hombros;
+      también está el cuerpo entero por si preferís una ficha de hablante más grande.
+    </p>
+  </div>
+
+<script>
+  const stageMode = {
+    checker: 'checker',
+    snow: 'snowstage',
+    dark: 'darkstage',
+  };
+  let gridOn = false;
+  const chars = [
+    { id: 'hero', label: 'Héroe', fw: 16, fh: 24, scale: 7, src: 'assets/city/hero.png' },
+    { id: 'bandit', label: 'Bandido', fw: 16, fh: 24, scale: 7, src: 'assets/city/bandit.png' },
+    { id: 'boss', label: 'Boss bandido', fw: 32, fh: 48, scale: 5, src: 'assets/city/boss.png' },
+  ];
+  const rowNames = ['frente (abajo)', 'lado A', 'espalda (arriba)', 'lado B'];
+
+  function makeCanvas(w, h) {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    return c;
+  }
+
+  function buildChars() {
+    const root = document.getElementById('chars');
+    const anims = [];
+
+    for (const spec of chars) {
+      const wrap = document.createElement('div');
+      wrap.className = 'char';
+      const title = document.createElement('div');
+      title.className = 'name';
+      title.textContent = spec.label;
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      meta.textContent = `${spec.src.split('/').pop()} · frames ${spec.fw}×${spec.fh}`;
+      const rows = document.createElement('div');
+      rows.className = 'rows';
+
+      const img = new Image();
+      img.src = spec.src;
+      img.onload = () => {
+        for (let r = 0; r < 4; r++) {
+          const card = document.createElement('div');
+          card.className = 'row-card';
+          const stage = document.createElement('div');
+          stage.className = 'stage-wrap ' + stageMode[document.getElementById('stage').value];
+          const canvas = makeCanvas(spec.fw * spec.scale, spec.fh * spec.scale);
+          const overlay = makeCanvas(spec.fw * spec.scale, spec.fh * spec.scale);
+          overlay.className = 'grid-overlay';
+          stage.append(canvas, overlay);
+          const cap = document.createElement('span');
+          cap.textContent = rowNames[r];
+          card.append(stage, cap);
+          rows.append(card);
+          anims.push({ canvas, overlay, img, spec, row: r, stage });
+        }
+        drawGridOverlays(anims);
+      };
+      wrap.append(title, meta, rows);
+      root.append(wrap);
+    }
+
+    let frame = 0;
+    let last = 0;
+    function loop(t) {
+      if (t - last > 150) {
+        last = t;
+        frame = (frame + 1) % 4;
+        for (const a of anims) {
+          const ctx = a.canvas.getContext('2d');
+          ctx.imageSmoothingEnabled = false;
+          ctx.clearRect(0, 0, a.canvas.width, a.canvas.height);
+          ctx.drawImage(a.img, frame * a.spec.fw, a.row * a.spec.fh, a.spec.fw, a.spec.fh, 0, 0, a.canvas.width, a.canvas.height);
+        }
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    function drawGridOverlays() {
+      for (const a of anims) {
+        const ctx = a.overlay.getContext('2d');
+        ctx.clearRect(0, 0, a.overlay.width, a.overlay.height);
+        ctx.strokeStyle = 'rgba(255,207,106,0.45)';
+        ctx.lineWidth = 1;
+        for (let x = 0; x <= a.spec.fw; x++) {
+          for (let y = 0; y <= a.spec.fh; y++) {
+            // Solo marcas cada 4 px lógicos para no ensuciar.
+            if (x % 4 === 0 && y % 4 === 0) ctx.strokeRect(x * a.spec.scale, y * a.spec.scale, 0.01, 0.01);
+          }
+        }
+      }
+    }
+
+    document.getElementById('grid').addEventListener('change', (e) => {
+      gridOn = e.target.checked;
+      for (const o of document.querySelectorAll('.grid-overlay')) o.classList.toggle('on', gridOn);
+    });
+
+    document.getElementById('stage').addEventListener('change', (e) => {
+      const cls = stageMode[e.target.value];
+      for (const s of document.querySelectorAll('.stage-wrap')) {
+        s.classList.remove('checker', 'snowstage', 'darkstage');
+        s.classList.add(cls);
+      }
+    });
+  }
+
+  function buildGrounds() {
+    const root = document.getElementById('grounds');
+    const names = ['Suelo 1 (nieve)', 'Suelo 2 (piedra)', 'Suelo 3 (hielo)'];
+    const colors = ['#dfeafd', '#978b8d', '#9c9ead'];
+    for (let i = 1; i <= 3; i++) {
+      const box = document.createElement('div');
+      box.className = 'ground';
+      const label = document.createElement('div');
+      label.className = 'name';
+      label.style.color = colors[i - 1];
+      label.textContent = `${names[i - 1]} · tile 16`;
+      const big = makeCanvas(16 * 16 * 4, 6 * 16 * 4);
+      const tile = new Image();
+      tile.src = `assets/city/ground-${i}-16.png`;
+      tile.onload = () => {
+        const ctx = big.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        for (let y = 0; y < 6; y++) for (let x = 0; x < 16; x++) {
+          ctx.drawImage(tile, x * 64, y * 64, 64, 64);
+        }
+      };
+      const cap = document.createElement('div');
+      cap.className = 'meta';
+      cap.textContent = '16×16 repetido · 4×';
+      const tex = new Image();
+      tex.src = `assets/city/ground-${i}.png`;
+      tex.style.width = '128px';
+      tex.style.height = '128px';
+      tex.style.imageRendering = 'pixelated';
+      tex.style.borderRadius = '6px';
+      const texCap = document.createElement('div');
+      texCap.className = 'meta';
+      texCap.textContent = 'textura 64×64 · 2×';
+      box.append(label, big, cap, tex, texCap);
+      root.append(box);
+    }
+  }
+
+  function buildProps() {
+    const root = document.getElementById('props');
+    for (let i = 1; i <= 8; i++) {
+      const card = document.createElement('div');
+      card.className = 'prop';
+      const shot = document.createElement('div');
+      shot.className = 'shot checker';
+      const img = new Image();
+      img.src = `/refs/processed/prop-${String(i).padStart(2, '0')}-raw.png`;
+      img.alt = `Objeto ${i}`;
+      shot.append(img);
+      const b = document.createElement('b');
+      b.textContent = `Objeto ${i}`;
+      const small = document.createElement('small');
+      img.onload = () => { small.textContent = `${img.naturalWidth}×${img.naturalHeight} px (sin escalar)`; };
+      card.append(shot, b, small);
+      root.append(card);
+    }
+  }
+
+  function buildPortraits() {
+    const root = document.getElementById('portraits');
+    const items = [
+      { src: 'assets/city/portrait.png', label: 'Cuerpo completo', note: 'recorte real 480×1311', h: 420 },
+      { src: 'assets/city/portrait-bust.png', label: 'Busto 64×64', note: 'para el panel actual', h: 256 },
+    ];
+    for (const it of items) {
+      const box = document.createElement('div');
+      box.className = 'portrait';
+      const img = new Image();
+      img.src = it.src;
+      img.style.height = it.h + 'px';
+      const b = document.createElement('b');
+      b.textContent = it.label;
+      const s = document.createElement('small');
+      s.className = 'meta';
+      s.textContent = it.note;
+      box.append(img, b, s);
+      root.append(box);
+    }
+  }
+
+  buildChars();
+  buildGrounds();
+  buildProps();
+  buildPortraits();
+</script>
+</body>
+</html>

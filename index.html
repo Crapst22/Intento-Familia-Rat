@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1a2118" />
+    <title>Villaescarcha — Demo de ciudad viva</title>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #12160f;
+      }
+      body {
+        display: grid;
+        place-items: center;
+        background:
+          radial-gradient(circle at 50% 40%, #2b3320 0%, #151a10 55%, #0b0d09 100%);
+        font-family: "Courier New", monospace;
+      }
+      #game {
+        width: min(96vw, calc(96vh * 16 / 9));
+        aspect-ratio: 16 / 9;
+        border-radius: 6px;
+        overflow: hidden;
+        box-shadow:
+          0 0 0 2px #3a2b1e,
+          0 0 0 6px #1d2417,
+          0 18px 60px rgba(0, 0, 0, 0.65),
+          0 0 90px rgba(255, 173, 76, 0.08);
+      }
+      #game canvas {
+        display: block;
+        width: 100% !important;
+        height: 100% !important;
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="game" aria-label="Crónicas del Farol Ámbar"></main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
